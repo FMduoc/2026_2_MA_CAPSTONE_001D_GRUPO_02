@@ -167,13 +167,13 @@
 
             <select
               class="premium-select"
-              [(ngModel)]="tipoCuenta">
+              [(ngModel)]="rol">
 
               <option
-                *ngFor="let tipo of tiposCuenta"
-                [value]="tipo.valor">
+                *ngFor="let role of rolesDisponibles"
+                [value]="role.valor">
 
-                {{ tipo.etiqueta }}
+                {{ role.etiqueta }}
 
               </option>
 
