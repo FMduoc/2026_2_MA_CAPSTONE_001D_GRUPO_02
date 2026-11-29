@@ -52,7 +52,6 @@ export function LoginPage() {
           alt="Logo de Duoc UC"
           sx={{ width: 200, height: 'auto', mb: 2 }}
         />
-
         <Typography variant="h5" component="h1" gutterBottom>
           SGCP — Panel de administración
         </Typography>

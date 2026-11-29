@@ -21,10 +21,11 @@ import {
 import { usuarioService, type Usuario } from '../services/usuariosService';
 
 const ROLES_ASIGNABLES = [
+  { valor: 'solicitante', etiqueta: 'Docente' },
   { valor: 'tecnico', etiqueta: 'Soporte técnico' },
-  { valor: 'enfermeria', etiqueta: 'Enfermería' },
-  { valor: 'limpieza', etiqueta: 'Limpieza' },
   { valor: 'seguridad', etiqueta: 'Seguridad' },
+  { valor: 'limpieza', etiqueta: 'Limpieza' },
+  { valor: 'enfermeria', etiqueta: 'Enfermería' },
 ];
 
 export function UsuariosPage() {
@@ -38,6 +39,7 @@ export function UsuariosPage() {
     cargarUsuarios();
   }, []);
 
+  // Carga los usuarios desde el backend
   const cargarUsuarios = async () => {
     setCargando(true);
     try {
@@ -50,6 +52,7 @@ export function UsuariosPage() {
     }
   };
 
+  // Funcionalidad de cambiar roles de usuarios.
   const cambiarRol = async (id: number, nuevoRol: string) => {
     setActualizandoId(id);
     try {
@@ -58,6 +61,27 @@ export function UsuariosPage() {
       setUsuarios((prev) => prev.map((u) => (u.id === id ? actualizado : u)));
     } catch (err: any) {
       setError(err.response?.data?.error || 'No se pudo actualizar el rol');
+    } finally {
+      setActualizandoId(null);
+    }
+  };
+
+  // Aprobar cuenta de usuario
+  const aprobarUsuario = async (id: number) => {
+    setActualizandoId(id);
+    setError('');
+
+    try {
+      const actualizado = await usuarioService.aprobar(id);
+
+      setUsuarios((prev) =>
+        prev.map((u) => (u.id === id ? actualizado : u))
+      );
+    } catch (err: any) {
+      setError(
+        err.response?.data?.error ||
+        'No se pudo aprobar al usuario'
+      );
     } finally {
       setActualizandoId(null);
     }
@@ -90,7 +114,9 @@ export function UsuariosPage() {
               <TableCell>Nombre</TableCell>
               <TableCell>Email</TableCell>
               <TableCell>Rol actual</TableCell>
+              <TableCell>Estado de cuenta</TableCell>
               <TableCell>Asignar rol</TableCell>
+              <TableCell>Aprobación</TableCell>
               <TableCell>Ficha de usuario</TableCell>
             </TableRow>
           </TableHead>
@@ -101,34 +127,72 @@ export function UsuariosPage() {
                 <TableCell>{usuario.email}</TableCell>
                 <TableCell>
                   <Chip
-                    label={usuario.rol}
-                    color={usuario.rol === 'staff' ? 'warning' : 'default'}
+                    label={
+                      ROLES_ASIGNABLES.find(
+                        (r) => r.valor === usuario.rol
+                      )?.etiqueta || usuario.rol
+                    }
+                    color={
+                      usuario.rol === 'administrador'
+                        ? 'secondary'
+                        : 'default'
+                    }
                     size="small"
                   />
                 </TableCell>
                 <TableCell>
-                  {usuario.rol === 'solicitante' || usuario.rol === 'administrador' ? (
+                  <Chip
+                    label={usuario.aprobado ? 'Aprobado' : 'Pendiente'}
+                    color={usuario.aprobado ? 'success' : 'warning'}
+                    size="small"
+                  />
+                </TableCell>
+                <TableCell>
+                  {usuario.rol === 'administrador' ? (
                     <Typography variant="body2" color="text.secondary">
-                      No aplica
+                      No modificable
                     </Typography>
                   ) : (
                     <Select
                       size="small"
-                      value={ROLES_ASIGNABLES.some((r) => r.valor === usuario.rol) ? usuario.rol : ''}
-                      displayEmpty
+                      value={usuario.rol}
                       disabled={actualizandoId === usuario.id}
-                      onChange={(e) => cambiarRol(usuario.id, e.target.value)}
+                      onChange={(e) =>
+                        cambiarRol(usuario.id, e.target.value)
+                      }
                       sx={{ minWidth: 180 }}
                     >
-                      <MenuItem value="" disabled>
-                        Selecciona un rol
-                      </MenuItem>
                       {ROLES_ASIGNABLES.map((r) => (
                         <MenuItem key={r.valor} value={r.valor}>
                           {r.etiqueta}
                         </MenuItem>
                       ))}
                     </Select>
+                  )}
+                </TableCell>
+                <TableCell>
+                  {usuario.rol === 'administrador' ? (
+                    <Typography variant="body2" color="text.secondary">
+                      No aplica
+                    </Typography>
+                  ) : usuario.aprobado ? (
+                    <Chip
+                      label="Cuenta habilitada"
+                      color="success"
+                      size="small"
+                    />
+                  ) : (
+                    <Button
+                      variant="contained"
+                      color="success"
+                      size="small"
+                      disabled={actualizandoId === usuario.id}
+                      onClick={() => aprobarUsuario(usuario.id)}
+                    >
+                      {actualizandoId === usuario.id
+                        ? 'Procesando...'
+                        : 'Aprobar'}
+                    </Button>
                   )}
                 </TableCell>
                 <TableCell>
@@ -142,6 +206,14 @@ export function UsuariosPage() {
                 </TableCell>
               </TableRow>
             ))}
+            {/* Cuando no existen usuarios */}
+            {usuarios.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={7} align="center">
+                  No hay usuarios registrados.
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </TableContainer>

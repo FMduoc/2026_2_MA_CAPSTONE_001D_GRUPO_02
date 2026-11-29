@@ -34,7 +34,7 @@ const opciones = [
 export function Sidebar() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [usuario] = useState(() => authService.getUsuario());
+  const [usuario] = useState(() => authService.getUsuario()); // Guarda información de localStorage en const usuario
 
   const cerrarSesion = () => {
     authService.logout();

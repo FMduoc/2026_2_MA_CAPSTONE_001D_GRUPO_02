@@ -30,6 +30,7 @@ export class LoginPage implements OnInit {
     private cdr: ChangeDetectorRef
   ) {}
 
+  /*
   async ngOnInit() {
     const autenticado = await this.authService.isAuthenticated();
     if (autenticado) {
@@ -37,6 +38,33 @@ export class LoginPage implements OnInit {
       this.redirigirSegunRol(usuario?.rol);
     }
   }
+  */
+
+  async ngOnInit() {
+  const autenticado = await this.authService.isAuthenticated();
+  if (!autenticado) return;
+  try {
+    const usuario = await this.authService.obtenerPerfilActual();
+    if (!usuario.aprobado) {
+      this.ngZone.run(() =>
+        this.router.navigate(['/pendiente-aprobacion'])
+      );
+      return;
+    }
+    
+    this.redirigirSegunRol(usuario.rol);
+
+  } catch (error) {
+    console.error('Error al verificar sesión:', error);
+
+    // Si el token ya no es válido, cerrar la sesión local.
+    await this.authService.logout();
+
+    this.ngZone.run(() =>
+      this.router.navigate(['/login'])
+    );
+  }
+}
 
   // Inicio de sesión.
   iniciarSesion() {
@@ -55,6 +83,14 @@ export class LoginPage implements OnInit {
           const usuario = await this.authService.getUsuario();
           if (!usuario) {
             this.error = 'No se pudo obtener la información del usuario. Por favor intente nuevamente';
+            return;
+          }
+
+          // Cuando el usuario todavía no es aprobado, es enviado a /pendiente-aprobacion
+          if (!usuario.aprobado) {
+            this.ngZone.run(() =>
+              this.router.navigate(['/pendiente-aprobacion'])
+            );
             return;
           }
 
@@ -133,7 +169,7 @@ export class LoginPage implements OnInit {
 
     let destino = '/login';
     if (rol === 'solicitante') destino = '/inicio-docente';
-    else if (rol === 'staff') destino = '/pendiente-aprobacion';
+    //else if (rol === 'staff') destino = '/pendiente-aprobacion';
     else if (rol && rolesSoporte.includes(rol)) destino = '/inicio-soporte';
     else if (rol === 'administrador') destino = '/inicio-docente';
 

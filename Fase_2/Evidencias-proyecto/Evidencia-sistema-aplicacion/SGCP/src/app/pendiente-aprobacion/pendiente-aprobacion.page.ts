@@ -23,27 +23,32 @@ export class PendienteAprobacionPage {
   ) {}
 
   async verificarEstado() {
+    if (this.verificando) return;
+
     this.verificando = true;
     this.mensaje = '';
     this.cdr.detectChanges();
 
     try {
+      // Consultar perfil actualizado al backend
       const usuario = await this.authService.obtenerPerfilActual();
-      
-      if (usuario.rol === 'staff') {
-        this.mensaje = 'Tu cuenta todavía está pendiente de aprobación.';
-      } 
-      
-      /*
+
+      // Comprobar aprobación administrativa
       if (!usuario.aprobado) {
-        this.mensaje = 'Tu cuenta todavía está pendiente de aprobación administrativa.';
-      } 
-      */
-      else {
-        this.redirigirSegunRol(usuario.rol);
+        this.mensaje =
+          'Tu cuenta todavía está pendiente de aprobación administrativa.';
+
+        return;
       }
-    } catch {
-      this.mensaje = 'No se pudo verificar el estado. Intenta de nuevo.';
+
+      // Si está aprobado, redirigir según su rol actual
+      this.redirigirSegunRol(usuario.rol);
+
+    } catch (error) {
+      console.error('Error al verificar estado de cuenta:', error);
+
+      this.mensaje =
+        'No se pudo verificar el estado de tu cuenta. Intenta nuevamente.';
     } finally {
       this.verificando = false;
       this.cdr.detectChanges();
@@ -51,17 +56,31 @@ export class PendienteAprobacionPage {
   }
 
   private redirigirSegunRol(rol: string) {
-    const rolesSoporte = ['tecnico', 'enfermeria', 'seguridad', 'limpieza'];
+    const rolesSoporte = [
+      'tecnico',
+      'enfermeria',
+      'seguridad',
+      'limpieza'
+    ];
 
     let destino = '/login';
-    if (rol === 'solicitante' || rol === 'administrador') destino = '/inicio-docente';
-    else if (rolesSoporte.includes(rol)) destino = '/inicio-soporte';
 
-    this.ngZone.run(() => this.router.navigate([destino]));
+    if (rol === 'solicitante' || rol === 'administrador') {
+      destino = '/inicio-docente';
+    } else if (rolesSoporte.includes(rol)) {
+      destino = '/inicio-soporte';
+    }
+
+    this.ngZone.run(() => {
+      this.router.navigate([destino]);
+    });
   }
 
   async cerrarSesion() {
     await this.authService.logout();
-    this.ngZone.run(() => this.router.navigate(['/login']));
+
+    this.ngZone.run(() => {
+      this.router.navigate(['/login']);
+    });
   }
 }

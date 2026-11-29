@@ -31,8 +31,9 @@ export class RegisterPage {
   contrasena = '';
   confirmarContrasena = '';
 
-  tipoCuenta = 'solicitante';
-  areaSoporte = 'staff';
+  //tipoCuenta = 'solicitante';
+  //areaSoporte = 'staff';
+  rol = 'solicitante';
 
   error = '';
   cargando = false;
@@ -41,6 +42,8 @@ export class RegisterPage {
   registroExitoso = false;
   correoEnviado = true;
 
+  /*
+  // ROLES ANTIGUOS.
   tiposCuenta = [
     { valor: 'solicitante', etiqueta: 'Docente' },
     { valor: 'staff', etiqueta: 'Personal' }
@@ -51,6 +54,16 @@ export class RegisterPage {
     { valor: 'enfermeria', etiqueta: 'Enfermería' },
     { valor: 'limpieza', etiqueta: 'Limpieza' }
   ];
+  */
+
+  // Roles finales, disponibles al crear una nueva cuenta.
+  rolesDisponibles = [
+  { valor: 'solicitante', etiqueta: 'Docente' },
+  { valor: 'tecnico', etiqueta: 'Servicio técnico' },
+  { valor: 'seguridad', etiqueta: 'Seguridad' },
+  { valor: 'limpieza', etiqueta: 'Limpieza' },
+  { valor: 'enfermeria', etiqueta: 'Enfermería' }
+];
 
   // Normalización de RUT.
   private normalizarRut(rut: string): string {
@@ -107,9 +120,6 @@ export class RegisterPage {
   registrarse() {
     if (this.cargando || this.registroExitoso) return;
 
-    // Evita registros duplicados por doble toque
-    if (this.cargando) return;
-
     this.error = '';
 
     const nombre = this.nombre.trim();
@@ -127,7 +137,7 @@ export class RegisterPage {
       !telefono ||
       !this.contrasena ||
       !this.confirmarContrasena ||
-      !this.tipoCuenta
+      !this.rol
     ) {
       this.error = 'Todos los campos son obligatorios';
       return;
@@ -143,10 +153,7 @@ export class RegisterPage {
       return;
     }
 
-    if (this.tipoCuenta === 'staff' && !this.areaSoporte) {
-      this.error = 'Debes seleccionar un área de soporte';
-      return;
-    }
+
 
     if (this.contrasena !== this.confirmarContrasena) {
       this.error = 'Las contraseñas no coinciden';
@@ -158,12 +165,7 @@ export class RegisterPage {
       return;
     }
 
-    // Definir rol real para el backend.
-    let rolBackend = 'solicitante';
-
-    if (this.tipoCuenta === 'staff') {
-      rolBackend = this.areaSoporte;
-    }
+    
 
     this.cargando = true;
     this.cdr.detectChanges();
@@ -175,7 +177,7 @@ export class RegisterPage {
       rut: rutNormalizado,
       telefono,
       contrasena: this.contrasena,
-      rol: rolBackend
+      rol: this.rol,
     })
     .pipe(
       finalize(() => {

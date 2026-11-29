@@ -51,7 +51,14 @@ router.post('/register', async (req, res) => {
     });
   }
 
-  const rolesPermitidos = ['solicitante', 'staff'];
+  // const rolesPermitidos = ['solicitante', 'staff'];
+  const rolesPermitidos = [
+    'solicitante',
+    'tecnico',
+    'seguridad',
+    'limpieza',
+    'enfermeria'
+  ];
 
   if (!rolesPermitidos.includes(rol)) {
     return res.status(400).json({
@@ -95,6 +102,7 @@ router.post('/register', async (req, res) => {
 
     // Comprobación de si ya existe un usuario con el e-mail o RUT ingresado.
     /*
+    VERSIÓN PREVIA A IMPLEMENTACIÓN DE VERIFICACIÓN DE CORREO.
     const existente = await pool.query(
       `SELECT id
        FROM usuario
@@ -110,7 +118,7 @@ router.post('/register', async (req, res) => {
     */
     const emailExistente = await pool.query(
       'SELECT id FROM usuario WHERE email = $1',
-      [email]
+      [correoNormalizado]
     );
 
     if (emailExistente.rows.length > 0) {
@@ -144,9 +152,9 @@ router.post('/register', async (req, res) => {
 
     const result = await pool.query(
       `INSERT INTO usuario
-        (nombre, apellido, email, contrasena_hash, rol, rut, telefono, email_verificado, token_verificacion, token_verificacion_expira)
+        (nombre, apellido, email, contrasena_hash, rol, rut, telefono, email_verificado, token_verificacion, token_verificacion_expira, aprobado)
        VALUES
-        ($1, $2, $3, $4, $5, $6, $7, FALSE, $8, $9)
+        ($1, $2, $3, $4, $5, $6, $7, FALSE, $8, $9, FALSE)
        RETURNING
         id,
         nombre,
@@ -156,7 +164,8 @@ router.post('/register', async (req, res) => {
         telefono,
         rol,
         fecha_creacion,
-        email_verificado`,
+        email_verificado,
+        aprobado`,
       [
         nombre.trim(),
         apellido.trim(),
@@ -556,7 +565,8 @@ router.post('/login', async (req, res) => {
         rut: usuario.rut,
         telefono: usuario.telefono,
         rol: usuario.rol,
-        disponible: usuario.disponible
+        disponible: usuario.disponible,
+        aprobado: usuario.aprobado
       }
     });
 
@@ -716,7 +726,7 @@ router.post(
 router.get('/me', verificarToken, async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT id, nombre, apellido, email, rut, telefono, rol, disponible
+      `SELECT id, nombre, apellido, email, rut, telefono, rol, disponible, aprobado
        FROM usuario
        WHERE id = $1`,
       [req.usuario.id]
